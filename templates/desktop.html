@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Мини-ОС: Рабочий стол</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .desktop {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            padding: 20px;
+        }
+
+        .header {
+            background: rgba(255, 255, 255, 0.95);
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            margin-bottom: 20px;
+        }
+
+        .header h1 {
+            color: #333;
+            font-size: 28px;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .system-info {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        .info-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .info-card .label {
+            font-size: 12px;
+            opacity: 0.9;
+            margin-bottom: 5px;
+        }
+
+        .info-card .value {
+            font-size: 24px;
+            font-weight: bold;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            flex: 1;
+        }
+
+        .panel {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .panel-title {
+            font-size: 18px;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #667eea;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 12px 20px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background: #4CAF50;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #45a049;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(76, 175, 80, 0.3);
+        }
+
+        .btn-danger {
+            background: #f44336;
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #da190b;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(244, 67, 54, 0.3);
+        }
+
+        .btn-secondary {
+            background: #2196F3;
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background: #0b7dda;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(33, 150, 243, 0.3);
+        }
+
+        .logs-container {
+            flex: 1;
+            background: #f9f9f9;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            padding: 10px;
+            overflow-y: auto;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+        }
+
+        .log-entry {
+            padding: 5px 0;
+            border-bottom: 1px solid #eee;
+            color: #666;
+        }
+
+        .log-entry:last-child {
+            border-bottom: none;
+        }
+
+        .log-time {
+            color: #667eea;
+            font-weight: bold;
+        }
+
+        .log-boot {
+            color: #4CAF50;
+        }
+
+        .log-run {
+            color: #2196F3;
+        }
+
+        .log-kill {
+            color: #f44336;
+        }
+
+        .log-info {
+            color: #FF9800;
+        }
+
+        .status-indicator {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #4CAF50;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% {
+                opacity: 1;
+            }
+            50% {
+                opacity: 0.7;
+            }
+        }
+
+        .footer {
+            text-align: center;
+            color: white;
+            padding: 10px;
+            font-size: 12px;
+        }
+
+        @media (max-width: 768px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="desktop">
+        <div class="header">
+            <h1>🖥️ МИНИ-ОС v1.0</h1>
+            <p style="color: #666; margin-bottom: 10px;">Простое графическое приложение, имитирующее базовые функции ОС</p>
+            
+            <div class="system-info">
+                <div class="info-card">
+                    <div class="label">CPU</div>
+                    <div class="value" id="cpu">{{ stats.cpu }}%</div>
+                </div>
+                <div class="info-card">
+                    <div class="label">RAM</div>
+                    <div class="value" id="ram">{{ stats.ram }}%</div>
+                </div>
+                <div class="info-card">
+                    <div class="label">Процессов</div>
+                    <div class="value" id="processes">0</div>
+                </div>
+                <div class="info-card">
+                    <div class="label">Статус</div>
+                    <div class="value"><span class="status-indicator"></span></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="main-content">
+            <div class="panel">
+                <div class="panel-title">⚙️ Управление процессами</div>
+                <div class="button-group">
+                    <button class="btn btn-primary" onclick="openTaskManager()">📂 Диспетчер задач</button>
+                    <button class="btn btn-secondary" onclick="startRandomProcess()">▶️ Запустить процесс</button>
+                </div>
+                <p style="color: #666; font-size: 13px;">Используйте диспетчер задач для управления процессами или быстро запустите процесс нажатием кнопки.</p>
+            </div>
+
+            <div class="panel">
+                <div class="panel-title">📋 Недавние логи</div>
+                <div class="logs-container" id="logsContainer">
+                    {% for log in logs[-10:] %}
+                        {% if '[BOOT]' in log.message %}
+                            <div class="log-entry log-boot"><span class="log-time">[{{ log.time }}]</span> {{ log.message }}</div>
+                        {% elif '[RUN]' in log.message %}
+                            <div class="log-entry log-run"><span class="log-time">[{{ log.time }}]</span> {{ log.message }}</div>
+                        {% elif '[KILL]' in log.message %}
+                            <div class="log-entry log-kill"><span class="log-time">[{{ log.time }}]</span> {{ log.message }}</div>
+                        {% else %}
+                            <div class="log-entry log-info"><span class="log-time">[{{ log.time }}]</span> {{ log.message }}</div>
+                        {% endif %}
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="footer">
+        © 2024 Мини-ОС | Простое GUI приложение для управления процессами
+    </div>
+
+    <script>
+        function openTaskManager() {
+            window.location.href = '/task-manager';
+        }
+
+        function startRandomProcess() {
+            const names = [
+                'Notepad', 'Explorer', 'Calculator', 'Paint', 'Calc',
+                'System.exe', 'Service.exe', 'Worker.exe', 'Helper.exe'
+            ];
+            const name = names[Math.floor(Math.random() * names.length)];
+            
+            fetch('/api/processes/start', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ name: name })
+            })
+            .then(r => r.json())
+            .then(data => {
+                if (data.success) {
+                    alert(`✅ Процесс ${data.process.name} (PID: ${data.process.pid}) запущен`);
+                    updateStats();
+                }
+            });
+        }
+
+        function updateStats() {
+            fetch('/api/processes')
+                .then(r => r.json())
+                .then(data => {
+                    document.getElementById('cpu').textContent = data.stats.cpu + '%';
+                    document.getElementById('ram').textContent = data.stats.ram + '%';
+                    document.getElementById('processes').textContent = data.stats.processes_count;
+                });
+        }
+
+        // Обновляем статистику каждую секунду
+        setInterval(updateStats, 1000);
+    </script>
+</body>
+</html>

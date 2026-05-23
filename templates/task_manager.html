@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Диспетчер задач - Мини-ОС</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        .header {
+            background: rgba(255, 255, 255, 0.95);
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            margin-bottom: 20px;
+        }
+
+        .header h1 {
+            color: #333;
+            font-size: 24px;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .system-info {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+        }
+
+        .info-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .info-card .label {
+            font-size: 12px;
+            opacity: 0.9;
+            margin-bottom: 5px;
+        }
+
+        .info-card .value {
+            font-size: 22px;
+            font-weight: bold;
+        }
+
+        .content {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 20px;
+        }
+
+        .panel {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .panel-title {
+            font-size: 18px;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #667eea;
+        }
+
+        .processes-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 15px;
+        }
+
+        .processes-table thead {
+            background: #f5f5f5;
+        }
+
+        .processes-table th {
+            padding: 12px;
+            text-align: left;
+            font-weight: bold;
+            color: #333;
+            border-bottom: 2px solid #ddd;
+        }
+
+        .processes-table td {
+            padding: 12px;
+            border-bottom: 1px solid #eee;
+            color: #666;
+        }
+
+        .processes-table tr:hover {
+            background: #f9f9f9;
+        }
+
+        .processes-table tr.selected {
+            background: #e3f2fd;
+        }
+
+        .process-name {
+            font-weight: 500;
+            color: #333;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .status-running {
+            background: #c8e6c9;
+            color: #2e7d32;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .btn {
+            padding: 12px 20px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex: 1;
+            justify-content: center;
+        }
+
+        .btn-primary {
+            background: #4CAF50;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #45a049;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(76, 175, 80, 0.3);
+        }
+
+        .btn-danger {
+            background: #f44336;
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #da190b;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(244, 67, 54, 0.3);
+        }
+
+        .btn-secondary {
+            background: #2196F3;
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background: #0b7dda;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(33, 150, 243, 0.3);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .logs-container {
+            background: #f9f9f9;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            padding: 10px;
+            max-height: 400px;
+            overflow-y: auto;
+            font-family: 'Courier New', monospace;
+            font-size: 11px;
+        }
+
+        .log-entry {
+            padding: 5px 0;
+            border-bottom: 1px solid #eee;
+            color: #666;
+        }
+
+        .log-entry:last-child {
+            border-bottom: none;
+        }
+
+        .log-time {
+            color: #667eea;
+            font-weight: bold;
+        }
+
+        .log-boot {
+            color: #4CAF50;
+        }
+
+        .log-run {
+            color: #2196F3;
+        }
+
+        .log-kill {
+            color: #f44336;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: #999;
+        }
+
+        .empty-state .icon {
+            font-size: 48px;
+            margin-bottom: 10px;
+        }
+
+        .back-btn {
+            margin-top: 10px;
+            padding: 10px 15px;
+            background: #666;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+
+        .back-btn:hover {
+            background: #555;
+        }
+
+        @media (max-width: 768px) {
+            .content {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>⚙️ ДИСПЕТЧЕР ЗАДАЧ</h1>
+            <div class="system-info">
+                <div class="info-card">
+                    <div class="label">CPU</div>
+                    <div class="value" id="cpu">{{ stats.cpu }}%</div>
+                </div>
+                <div class="info-card">
+                    <div class="label">RAM</div>
+                    <div class="value" id="ram">{{ stats.ram }}%</div>
+                </div>
+                <div class="info-card">
+                    <div class="label">Активных процессов</div>
+                    <div class="value" id="count">{{ processes|length }}</div>
+                </div>
+                <div class="info-card">
+                    <div class="label">Время работы</div>
+                    <div class="value" id="uptime">Норма</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="content">
+            <div class="panel">
+                <div class="panel-title">📋 Список процессов</div>
+                
+                <div class="button-group">
+                    <button class="btn btn-primary" onclick="startProcess()">▶️ Запустить процесс</button>
+                    <button class="btn btn-danger" onclick="stopProcess()" id="stopBtn" disabled>⏹️ Остановить</button>
+                </div>
+
+                <table class="processes-table" id="processesTable">
+                    <thead>
+                        <tr>
+                            <th>PID</th>
+                            <th>Имя процесса</th>
+                            <th>Статус</th>
+                            <th>CPU %</th>
+                            <th>RAM %</th>
+                        </tr>
+                    </thead>
+                    <tbody id="processesBody">
+                        {% if processes %}
+                            {% for p in processes %}
+                                <tr class="process-row" data-pid="{{ p.pid }}">
+                                    <td><strong>{{ p.pid }}</strong></td>
+                                    <td class="process-name">{{ p.name }}</td>
+                                    <td><span class="status-badge status-running">{{ p.status }}</span></td>
+                                    <td>{{ p.cpu }}%</td>
+                                    <td>{{ p.ram }}%</td>
+                                </tr>
+                            {% endfor %}
+                        {% else %}
+                            <tr>
+                                <td colspan="5" style="text-align: center; color: #999;">Нет активных процессов</td>
+                            </tr>
+                        {% endif %}
+                    </tbody>
+                </table>
+
+                <button class="btn btn-secondary" onclick="refreshProcesses()">🔄 Обновить список</button>
+                <button class="back-btn" onclick="window.location.href='/'">← Вернуться на рабочий стол</button>
+            </div>
+
+            <div class="panel">
+                <div class="panel-title">📝 Системные логи</div>
+                <button class="btn btn-danger" style="margin-bottom: 10px;" onclick="clearLogs()">🗑️ Очистить логи</button>
+                <div class="logs-container" id="logsContainer">
+                    {% for log in logs %}
+                        {% if '[BOOT]' in log.message %}
+                            <div class="log-entry log-boot"><span class="log-time">[{{ log.time }}]</span> {{ log.message }}</div>
+                        {% elif '[RUN]' in log.message %}
+                            <div class="log-entry log-run"><span class="log-time">[{{ log.time }}]</span> {{ log.message }}</div>
+                        {% elif '[KILL]' in log.message %}
+                            <div class="log-entry log-kill"><span class="log-time">[{{ log.time }}]</span> {{ log.message }}</div>
+                        {% else %}
+                            <div class="log-entry"><span class="log-time">[{{ log.time }}]</span> {{ log.message }}</div>
+                        {% endif %}
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let selectedRow = null;
+
+        function selectRow(row) {
+            if (selectedRow) {
+                selectedRow.classList.remove('selected');
+            }
+            selectedRow = row;
+            selectedRow.classList.add('selected');
+            document.getElementById('stopBtn').disabled = false;
+        }
+
+        document.querySelectorAll('.process-row').forEach(row => {
+            row.addEventListener('click', function() {
+                selectRow(this);
+            });
+        });
+
+        function startProcess() {
+            const names = ['Notepad', 'Explorer', 'Calculator', 'Paint', 'Worker', 'Service', 'Helper', 'System'];
+            const name = names[Math.floor(Math.random() * names.length)];
+            
+            fetch('/api/processes/start', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ name: name })
+            })
+            .then(r => r.json())
+            .then(data => {
+                if (data.success) {
+                    alert(`✅ Процесс ${data.process.name} (PID: ${data.process.pid}) успешно запущен`);
+                    refreshProcesses();
+                }
+            });
+        }
+
+        function stopProcess() {
+            if (!selectedRow) return;
+            
+            const pid = parseInt(selectedRow.dataset.pid);
+            const name = selectedRow.children[1].textContent;
+            
+            if (!confirm(`Вы уверены? Остановить процесс ${name} (PID: ${pid})?`)) {
+                return;
+            }
+
+            fetch(`/api/processes/stop/${pid}`, { method: 'POST' })
+                .then(r => r.json())
+                .then(data => {
+                    if (data.success) {
+                        alert(`✅ Процесс ${name} успешно остановлен`);
+                        refreshProcesses();
+                    }
+                });
+        }
+
+        function refreshProcesses() {
+            fetch('/api/processes')
+                .then(r => r.json())
+                .then(data => {
+                    document.getElementById('cpu').textContent = data.stats.cpu + '%';
+                    document.getElementById('ram').textContent = data.stats.ram + '%';
+                    document.getElementById('count').textContent = data.processes.length;
+                    
+                    const tbody = document.getElementById('processesBody');
+                    tbody.innerHTML = '';
+                    
+                    if (data.processes.length === 0) {
+                        tbody.innerHTML = '<tr><td colspan="5" style="text-align: center; color: #999;">Нет активных процессов</td></tr>';
+                    } else {
+                        data.processes.forEach(p => {
+                            const row = document.createElement('tr');
+                            row.className = 'process-row';
+                            row.dataset.pid = p.pid;
+                            row.innerHTML = `
+                                <td><strong>${p.pid}</strong></td>
+                                <td class="process-name">${p.name}</td>
+                                <td><span class="status-badge status-running">${p.status}</span></td>
+                                <td>${p.cpu}%</td>
+                                <td>${p.ram}%</td>
+                            `;
+                            row.addEventListener('click', function() {
+                                selectRow(this);
+                            });
+                            tbody.appendChild(row);
+                        });
+                    }
+                    
+                    selectedRow = null;
+                    document.getElementById('stopBtn').disabled = true;
+                });
+        }
+
+        function clearLogs() {
+            if (!confirm('Вы уверены? Это действие удалит все логи.')) {
+                return;
+            }
+
+            fetch('/api/logs/clear', { method: 'POST' })
+                .then(r => r.json())
+                .then(data => {
+                    alert('✅ Логи очищены');
+                    location.reload();
+                });
+        }
+
+        // Обновляем данные каждые 2 секунды
+        setInterval(refreshProcesses, 2000);
+    </script>
+</body>
+</html>
